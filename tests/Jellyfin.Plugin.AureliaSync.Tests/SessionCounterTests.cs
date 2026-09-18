@@ -87,6 +87,36 @@ public sealed class SessionCounterTests : IDisposable
         Assert.Equal(25, after.HighestIssuedOrdinal);
     }
 
+    [Theory]
+    [InlineData("changes", 500, false)]
+    [InlineData("changes", 1000, false)]
+    [InlineData("snapshot", 50, false)]
+    [InlineData("snapshot", 100, true)]
+    public async Task AckReplayPreservesCompletionForTheDeliveryMode(string mode, long ordinal, bool complete)
+    {
+        var template = await NewSessionAsync();
+        var session = template with
+        {
+            Id = SessionStore.NewSessionId(),
+            Mode = mode,
+            UpperBound = mode == "changes" ? 1000 : 100
+        };
+        await _sessions.CreateAsync(session);
+        await _sessions.RecordIssuedAsync(session.Id, ordinal, DateTimeOffset.UtcNow.AddHours(1));
+
+        var first = await _sessions.AcknowledgeAsync(session.Id, User, session.ClientId, "commit", 7, ordinal, 100);
+        var replay = await _sessions.AcknowledgeAsync(session.Id, User, session.ClientId, "commit", 7, ordinal, 100);
+        await _sessions.CloseAsync(session.Id, User);
+        var closedReplay = await _sessions.AcknowledgeAsync(session.Id, User, session.ClientId, "commit", 7, ordinal, 100);
+
+        Assert.Equal(complete, first.SnapshotComplete);
+        Assert.Equal(first.SnapshotComplete, replay.SnapshotComplete);
+        Assert.Equal(first.SnapshotComplete, closedReplay.SnapshotComplete);
+        Assert.Equal(first.AckedOrdinal, replay.AckedOrdinal);
+        Assert.Equal(first.AckedOrdinal, closedReplay.AckedOrdinal);
+        Assert.Equal(AckResult.AlreadyApplied, replay.Result);
+    }
+
     [Fact]
     public async Task AnEmptySegmentStillCountsAsADeliveryAttempt()
     {

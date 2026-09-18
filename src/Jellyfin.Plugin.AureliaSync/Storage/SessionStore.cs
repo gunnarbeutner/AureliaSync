@@ -355,15 +355,18 @@ public sealed class SessionStore
                 var user = userId.ToString("N");
 
                 // 1. Replay, independent of session lifetime.
+                var session = ReadSessionFor(connection, transaction, sessionId, user);
+                var isSnapshot = string.Equals(session?.Mode, "snapshot", StringComparison.Ordinal);
                 var stored = ReadReceipt(connection, transaction, user, clientId, clientCommitId);
                 if (stored is { } previous)
                 {
                     return new AckOutcome(
-                        AckResult.AlreadyApplied, previous, previous >= snapshotRowCount && snapshotRowCount > 0);
+                        AckResult.AlreadyApplied,
+                        previous,
+                        isSnapshot && snapshotRowCount > 0 && previous >= session!.UpperBound);
                 }
 
                 // 2. The session must be the caller's and usable.
-                var session = ReadSessionFor(connection, transaction, sessionId, user);
                 if (session is null || !session.IsLive)
                 {
                     return new AckOutcome(AckResult.SessionUnusable, 0, false);
@@ -386,7 +389,7 @@ public sealed class SessionStore
 
                 // 4. Advance, monotonically. A lower cursor is accepted and changes nothing.
                 var resulting = Math.Max(session.AckedOrdinal, ordinal);
-                var complete = snapshotRowCount > 0 && resulting >= session.UpperBound;
+                var complete = isSnapshot && snapshotRowCount > 0 && resulting >= session.UpperBound;
 
                 SyncDatabase.ExecuteWithParameters(
                     connection,
