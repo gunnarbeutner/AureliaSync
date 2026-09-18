@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFrameworks>net9.0;net10.0</TargetFrameworks>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <!-- Test code is exempt from the plugin's analyzer strictness. -->
@@ -9,6 +9,12 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
+
+  <!-- Same advisory suppression as the plugin: the legacy test lane requires Jellyfin's
+       SQLite version, and none of the test runtime dependencies are distributed. -->
+  <ItemGroup>
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-2m69-gcr7-jv3q" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
@@ -21,15 +27,19 @@
     Deliberately NO ExcludeAssets here: the test host needs the real Jellyfin and SQLite assemblies
     copied to its output, unlike the shipped plugin.
   -->
-  <ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
     <PackageReference Include="Jellyfin.Controller" Version="10.11.11" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.11" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="Jellyfin.Controller" Version="12.1.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.11" />
+  </ItemGroup>
+
   <ItemGroup>
-    <!-- Pinned to the shipping lane; the 12 lane is compile-only and has no runtime to test on. -->
     <ProjectReference Include="../../src/Jellyfin.Plugin.AureliaSync/Jellyfin.Plugin.AureliaSync.csproj"
-                     SetTargetFramework="TargetFramework=net9.0" />
+                     SetTargetFramework="TargetFramework=$(TargetFramework)" />
   </ItemGroup>
 
 </Project>

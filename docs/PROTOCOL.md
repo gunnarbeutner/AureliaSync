@@ -6,7 +6,7 @@ This document is the source of truth. Where it and either implementation disagre
 wins and the implementation is wrong.
 
 - **Protocol version:** 1
-- **Wire schema version:** 2
+- **Wire schema versions:** 2–3 (3 adds optional stable provider identifiers)
 - **Plugin GUID:** `3fbf911d-ab0c-46dc-81d6-b3317bb8b176`
 - **Repository manifest:** `https://gunnarbeutner.github.io/AureliaSync/manifest.json`
 
@@ -66,13 +66,18 @@ inconsistent capitalisation:
 ```
 id  name  sortName  artistName  artistId  artistIDs  albumId
 productionYear  duration  imageTag  indexNumber  parentIndexNumber
-biography  dateCreated  genreIDs
+biography  dateCreated  genreIDs  providerIDs
 playlistEntryID  playlistID  position
 isFavorite  lastPlayedAt  playCount  playbackPositionTicks
 ```
 
 Note `artistId` and `albumId` with a lowercase `d`, but `artistIDs`, `genreIDs`,
 `playlistEntryID` and `playlistID` with uppercase. This is not tidy; it is the contract.
+
+Schema 3 optionally adds `providerIDs`, a string-to-string object copied from Jellyfin provider
+identifiers. Aurelia persists it and uses `MusicBrainzArtist` and `MusicBrainzReleaseGroup` for
+exact Lidarr-to-Jellyfin reconciliation. Its absence has the same meaning as an empty object, so a
+schema-2 payload remains valid to schema-3 clients.
 
 > **Server implementers:** pin every DTO property with an explicit `[JsonPropertyName]`. Do not
 > rely on `JsonNamingPolicy.CamelCase` to produce these — it will not, for the uppercase-ID names.
@@ -176,13 +181,13 @@ runs **no Jellyfin library queries**, only small reads of the plugin's own datab
   "plugin": "AureliaSync",
   "pluginVersion": "0.2.0.0",
   "protocolVersions":   { "min": 1, "max": 1 },
-  "wireSchemaVersions": { "min": 2, "max": 2 },
+  "wireSchemaVersions": { "min": 2, "max": 3 },
   "serverVersion": "10.11.11",
   "targetAbi": "10.11.0.0",
   "health": "ok",
   "healthDetail": null,
   "enabled": true,
-  "databaseSchemaVersion": 1,
+  "databaseSchemaVersion": 7,
   "journal":  { "head": 0, "floor": 0, "records": 0 },
   "snapshot": { "state": "complete", "generation": 17, "rowCount": 34512, "phase": null },
   "user":     { "id": "6f3a…", "hasCheckpoint": true, "needsSnapshot": false },

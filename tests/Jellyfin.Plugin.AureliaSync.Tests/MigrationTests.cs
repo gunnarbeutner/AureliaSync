@@ -84,7 +84,7 @@ public sealed class MigrationTests : IDisposable
         var expected = new[]
         {
             "ack_requests", "inventory", "journal", "meta",
-            "sessions", "snapshot_rows", "snapshots", "subscriptions"
+            "sessions", "snapshot_rows", "snapshots", "subscriptions", "acquisition_requests"
         };
 
         var actual = ReadTableNames();
@@ -92,6 +92,24 @@ public sealed class MigrationTests : IDisposable
         {
             Assert.Contains(table, actual);
         }
+    }
+
+    [Fact]
+    public void VersionEightRepairsADevelopmentSchemaSevenDatabaseWithoutAcquisitionRequests()
+    {
+        NewRunner(MigrationRunner.All().Where(migration => migration.Version <= 6)).Run(_databasePath);
+        using (var connection = new SqliteConnection($"Data Source={_databasePath}"))
+        {
+            connection.Open();
+            SyncDatabase.Execute(connection, "PRAGMA user_version = 7;");
+        }
+
+        Assert.DoesNotContain("acquisition_requests", ReadTableNames());
+
+        NewRunner().Run(_databasePath);
+
+        Assert.Contains("acquisition_requests", ReadTableNames());
+        Assert.Equal(8, ReadUserVersion());
     }
 
     [Fact]

@@ -83,6 +83,7 @@ public sealed class PayloadProjector
             ParentIndexNumber = facts.ParentIndexNumber,
             ProductionYear = facts.ProductionYear,
             GenreIDs = ResolveGenres(facts.GenreNames),
+            ProviderIDs = ProviderIdsOrNull(facts.ProviderIds),
             ImageTag = facts.ImageTag,
             IsFavorite = facts.UserData?.IsFavorite
         };
@@ -109,6 +110,7 @@ public sealed class PayloadProjector
             ArtistId = artistIds.Count > 0 ? artistIds[0] : null,
             ProductionYear = facts.ProductionYear,
             GenreIDs = ResolveGenres(facts.GenreNames),
+            ProviderIDs = ProviderIdsOrNull(facts.ProviderIds),
             ImageTag = facts.ImageTag,
             IsFavorite = facts.UserData?.IsFavorite
         };
@@ -131,6 +133,7 @@ public sealed class PayloadProjector
             Name = facts.Name,
             SortName = NullIfSameAsName(facts.SortName, facts.Name),
             Biography = facts.Overview,
+            ProviderIDs = ProviderIdsOrNull(facts.ProviderIds),
             ImageTag = facts.ImageTag,
             IsAlbumArtist = isAlbumArtist,
             IsFavorite = facts.UserData?.IsFavorite
@@ -192,6 +195,7 @@ public sealed class PayloadProjector
             ParentIndexNumber = projected.ParentIndexNumber,
             ProductionYear = projected.ProductionYear,
             GenreIDs = projected.GenreIDs,
+            ProviderIDs = projected.ProviderIDs,
             ImageTag = projected.ImageTag,
             IsFavorite = projected.IsFavorite,
             PlaylistID = FormatId(playlistId),
@@ -237,6 +241,10 @@ public sealed class PayloadProjector
         string.IsNullOrWhiteSpace(sortName) || string.Equals(sortName, name, StringComparison.Ordinal)
             ? null
             : sortName;
+
+    private static IReadOnlyDictionary<string, string>? ProviderIdsOrNull(
+        IReadOnlyDictionary<string, string> providerIds) =>
+        providerIds.Count == 0 ? null : providerIds;
 
     /// <summary>
     /// Resolves credits to identifiers, preserving order and dropping names Jellyfin has no artist

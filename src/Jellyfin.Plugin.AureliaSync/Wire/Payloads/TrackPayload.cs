@@ -69,6 +69,10 @@ public class TrackPayload
     [JsonPropertyName("genreIDs")]
     public IReadOnlyList<string>? GenreIDs { get; set; }
 
+    /// <summary>Gets or sets stable external identifiers, keyed by provider name.</summary>
+    [JsonPropertyName("providerIDs")]
+    public IReadOnlyDictionary<string, string>? ProviderIDs { get; set; }
+
     /// <summary>Gets or sets the track's own Primary image cache tag.</summary>
     [JsonPropertyName("imageTag")]
     public string? ImageTag { get; set; }

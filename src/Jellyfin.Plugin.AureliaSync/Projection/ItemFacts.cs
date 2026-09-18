@@ -55,6 +55,10 @@ public sealed record ItemFacts
     /// <summary>Gets the genre names, resolved to identifiers during projection.</summary>
     public IReadOnlyList<string> GenreNames { get; init; } = Array.Empty<string>();
 
+    /// <summary>Gets stable external identifiers such as MusicBrainz artist or release-group IDs.</summary>
+    public IReadOnlyDictionary<string, string> ProviderIds { get; init; } =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Gets the Primary image cache tag.</summary>
     public string? ImageTag { get; init; }
 

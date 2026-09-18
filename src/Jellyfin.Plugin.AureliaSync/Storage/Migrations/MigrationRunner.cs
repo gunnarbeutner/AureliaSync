@@ -64,7 +64,9 @@ public sealed class MigrationRunner
             new M003JournalGroups(),
             new M004SessionCounters(),
             new M005ProgressiveDelivery(),
-            new M006DropChecksums()
+            new M006DropChecksums(),
+            new M007AcquisitionRequests(),
+            new M008RepairAcquisitionRequests()
         });
 
     /// <summary>

@@ -181,4 +181,31 @@ public class PluginConfiguration : BasePluginConfiguration
     /// Never logs tokens or payload contents.
     /// </summary>
     public bool VerboseDiagnostics { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the optional Lidarr integration is enabled.</summary>
+    public bool LidarrEnabled { get; set; }
+
+    /// <summary>Gets or sets the Lidarr server base URL.</summary>
+    public string LidarrBaseUrl { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Lidarr API key. This value is never returned by the client API.</summary>
+    public string LidarrApiKey { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Lidarr root-folder identifier used for newly added artists.</summary>
+    public int LidarrRootFolderId { get; set; }
+
+    /// <summary>Gets or sets the Lidarr quality-profile identifier used for newly added artists.</summary>
+    public int LidarrQualityProfileId { get; set; }
+
+    /// <summary>Gets or sets the Lidarr metadata-profile identifier used for newly added artists.</summary>
+    public int LidarrMetadataProfileId { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether every authenticated Jellyfin user may request music.</summary>
+    public bool LidarrAllowAllUsers { get; set; }
+
+    /// <summary>Gets or sets a comma-separated allowlist of Jellyfin user identifiers.</summary>
+    public string LidarrAllowedUserIds { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets how many new requests one user may submit in a rolling day.</summary>
+    public int LidarrMaxRequestsPerUserPerDay { get; set; } = 10;
 }

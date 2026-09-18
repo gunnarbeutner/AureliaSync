@@ -27,12 +27,16 @@ public static class WireSchema
     /// <summary>
     /// Newest wire-schema version this build can emit.
     /// </summary>
-    public const int WireSchemaVersionMax = 2;
+    public const int WireSchemaVersionMax = 3;
 
     /// <summary>
     /// The Jellyfin ABI this build targets, matching the release manifest.
     /// </summary>
+#if NET10_0_OR_GREATER
+    public const string TargetAbi = "12.1.0.0";
+#else
     public const string TargetAbi = "10.11.0.0";
+#endif
 
     /// <summary>
     /// Content type of a streamed segment.

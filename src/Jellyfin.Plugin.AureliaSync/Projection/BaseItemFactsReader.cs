@@ -84,6 +84,7 @@ public sealed class BaseItemFactsReader
             ArtistNames = artistNames,
             AlbumArtistNames = albumArtistNames,
             GenreNames = item.Genres ?? Array.Empty<string>(),
+            ProviderIds = new Dictionary<string, string>(item.ProviderIds, StringComparer.OrdinalIgnoreCase),
             ImageTag = ReadPrimaryImageTag(item),
             UserData = ReadUserData(item, userId)
         };

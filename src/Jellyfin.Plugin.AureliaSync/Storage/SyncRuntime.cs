@@ -23,6 +23,7 @@ public sealed class SyncRuntime : IDisposable
     private SnapshotStore? _snapshots;
     private JournalStore? _journal;
     private SessionStore? _sessions;
+    private AcquisitionRequestStore? _acquisitionRequests;
     private byte[]? _signingKey;
     private bool _disposed;
 
@@ -79,6 +80,10 @@ public sealed class SyncRuntime : IDisposable
     public SessionStore Sessions =>
         _sessions ?? throw new InvalidOperationException("The AureliaSync database is not available.");
 
+    /// <summary>Gets the Lidarr acquisition request store.</summary>
+    public AcquisitionRequestStore AcquisitionRequests =>
+        _acquisitionRequests ?? throw new InvalidOperationException("The AureliaSync database is not available.");
+
     /// <summary>
     /// Gets the key checkpoint tokens are signed with.
     /// </summary>
@@ -107,6 +112,7 @@ public sealed class SyncRuntime : IDisposable
         _snapshots = new SnapshotStore(database);
         _journal = new JournalStore(database);
         _sessions = new SessionStore(database);
+        _acquisitionRequests = new AcquisitionRequestStore(database);
         _signingKey = signingKey;
         SchemaVersion = schemaVersion;
         Health = SyncDatabaseHealth.Ok;

@@ -231,25 +231,13 @@ so adding ours means rewriting the server's existing list. The current list, for
 | AudioMuse-AI | `https://raw.githubusercontent.com/NeptuneHub/audiomuse-ai-plugin/master/manifest.json` |
 | NoriSync | `https://git.missen.ca/Esmond/jellyfin-plugin-norisync/releases/download/manifest/manifest.json` |
 
-### The Jellyfin 12 lane compiles but has never been run — and is deliberately unpublished
+### Jellyfin 12.1 upgrade (2026-09-18)
 
-The plugin now multi-targets `net9.0;net10.0`, and CI builds, analyses and stray-assembly-checks
-both. Jellyfin 12.0.0-rc5's API turned out to be a clean recompile: no source change was needed.
-
-**Compiling is the entire test.** No Jellyfin 12 container has been run against it, by decision.
-The 12.0 matrix entry in `release.yml` is therefore left commented out, because Jellyfin selects the
-highest version whose `targetAbi` it satisfies — publishing a `2.x` build would actively steer every
-12.0 server onto something nobody has ever executed. Publishing nothing leaves a 12.0 server with no
-compatible version, which is a visible absence rather than a silent breakage.
-
-To ship it: uncomment the matrix entry and tag `v2.0.0`. Do that only once a 12.0 server exists to
-try it on, and expect to re-cut the lane at GA — 12.0 is still a release candidate and its API may
-still move.
-
-Related, and now the more pressing half: `/docker/jellyfin/docker-compose.yaml` uses
-`image: jellyfin/jellyfin` with no tag, so a `docker compose pull` floats to `:latest`. When 12.0
-goes stable that pull will upgrade the server and the installed 1.x plugin will fail to load. Pin
-the image.
+The stable net10.0 lane targets Jellyfin 12.1.0 and SQLite 10.0.11. Tests now
+run for both API targets. The release workflow selects one lane by tag major
+and generates matching package metadata. The production deployment is
+operator-controlled in beutner-infra; old notes about a floating image are
+obsolete. See README.md for reconciliation and playlist semantics.
 
 ### `libe_sqlite3` on the server is affected by CVE-2025-6965
 

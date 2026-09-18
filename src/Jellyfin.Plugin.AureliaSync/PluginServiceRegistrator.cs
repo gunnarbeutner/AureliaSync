@@ -1,4 +1,5 @@
 using Jellyfin.Plugin.AureliaSync.Journal;
+using Jellyfin.Plugin.AureliaSync.Lidarr;
 using Jellyfin.Plugin.AureliaSync.Snapshots;
 using Jellyfin.Plugin.AureliaSync.Storage;
 using MediaBrowser.Controller;
@@ -21,6 +22,10 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     public void RegisterServices(IServiceCollection serviceCollection, IServerApplicationHost applicationHost)
     {
         serviceCollection.AddSingleton<SyncRuntime>();
+        serviceCollection.AddHttpClient("AureliaSync.Lidarr");
+        serviceCollection.AddSingleton<LidarrClient>();
+        serviceCollection.AddSingleton<LidarrAccessPolicy>();
+        serviceCollection.AddSingleton<LidarrRequestCoordinator>();
 
         // Registered as a singleton and then handed to AddHostedService by resolution, so that the
         // controller and the hosted service share one instance rather than getting two.

@@ -25,38 +25,11 @@ jobs:
     # deployments to the default branch, and this workflow runs on a tag. Instead this job commits
     # the manifest to main, and pages.yml publishes docs/ from main.
 
-    # Version lanes. Jellyfin picks the highest version number among entries whose targetAbi is
-    # <= the server version, so each ABI must own a disjoint version range or a newer server will
-    # select an older, unloadable build. Add the 12.0 lane here only once it has been tested.
-    # 'majors' lists the major version numbers belonging to each lane. Pre-1.0 releases target
-    # 10.11 as well, so the 10.11 lane owns 0 and 1; the 12.0 lane starts at 2. Every version in a
-    # lower lane must sort below every version in a higher one.
-    #
-    # The 12.0 lane is deliberately absent here even though it compiles in CI. Jellyfin selects the
-    # highest version whose targetAbi it satisfies, so publishing a 2.x release would actively steer
-    # every 12.0 server onto a build nobody has ever run. It goes in once there is a 12.0 server to
-    # try it on — see TODO.md.
-    strategy:
-      matrix:
-        include:
-          - abi: '10.11.0.0'
-            tfm: 'net9.0'
-            sdk: '9.0.x'
-            majors: '0 1'
-          # - abi: '12.0.0.0'
-          #   tfm: 'net10.0'
-          #   sdk: '10.0.x'
-          #   majors: '2'
-
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.ref_name }}
           fetch-depth: 0
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: ${{ matrix.sdk }}
 
       - name: Resolve version
         id: ver
@@ -66,17 +39,22 @@ jobs:
           V="${TAG#v}"; V="${V%%-*}"          # v1.2.3 -> 1.2.3
           FULL="${V}.0"                        # Jellyfin manifests use four-part versions
 
-          MAJOR="${FULL%%.*}"
-          case " ${{ matrix.majors }} " in
-            *" $MAJOR "*) ;;
-            *)
-              echo "::error::Tag $TAG has major version $MAJOR, which does not belong to the lane targeting ABI ${{ matrix.abi }} (majors: ${{ matrix.majors }}). See the version-lane rule in README.md."
-              exit 1
-              ;;
+          case "$V" in
+            0.*|1.*) TFM=net9.0; ABI=10.11.0.0 ;;
+            2.*) TFM=net10.0; ABI=12.1.0.0 ;;
+            *) echo "::error::Unsupported release lane: $TAG"; exit 1 ;;
           esac
+          echo "tfm=$TFM" >> "$GITHUB_OUTPUT"
+          echo "abi=$ABI" >> "$GITHUB_OUTPUT"
 
           echo "tag=$TAG"   >> "$GITHUB_OUTPUT"
           echo "version=$FULL" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            9.0.x
+            10.0.x
 
       - name: Build changelog since the previous tag
         run: |
@@ -92,11 +70,18 @@ jobs:
             -p:AssemblyVersion=${{ steps.ver.outputs.version }} \
             -p:FileVersion=${{ steps.ver.outputs.version }}
 
+      - name: Select matching package metadata
+        env:
+          TFM: ${{ steps.ver.outputs.tfm }}
+          ABI: ${{ steps.ver.outputs.abi }}
+        run: |
+          sed -i "s/^targetAbi:.*/targetAbi: \"$ABI\"/; s/^framework:.*/framework: \"$TFM\"/" src/Jellyfin.Plugin.AureliaSync/build.yaml
+
       - name: Package with jprm
         id: jprm
         uses: oddstr13/jellyfin-plugin-repository-manager@v1.1.1
         with:
-          dotnet-target: ${{ matrix.tfm }}
+          dotnet-target: ${{ steps.ver.outputs.tfm }}
           version: ${{ steps.ver.outputs.version }}
           path: src/Jellyfin.Plugin.AureliaSync
           output: artifacts
@@ -134,7 +119,7 @@ jobs:
 
           jq --arg guid    "3fbf911d-ab0c-46dc-81d6-b3317bb8b176" \
              --arg version "${{ steps.ver.outputs.version }}" \
-             --arg abi     "${{ matrix.abi }}" \
+             --arg abi     "${{ steps.ver.outputs.abi }}" \
              --arg url     "$URL" \
              --arg md5     "${{ steps.sums.outputs.md5 }}" \
              --arg ts      "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \

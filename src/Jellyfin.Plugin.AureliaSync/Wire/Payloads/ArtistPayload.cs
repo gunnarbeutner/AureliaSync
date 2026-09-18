@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
 namespace Jellyfin.Plugin.AureliaSync.Wire.Payloads;
@@ -27,6 +28,10 @@ public class ArtistPayload
     /// <summary>Gets or sets the biography (Jellyfin's overview).</summary>
     [JsonPropertyName("biography")]
     public string? Biography { get; set; }
+
+    /// <summary>Gets or sets stable external identifiers, keyed by provider name.</summary>
+    [JsonPropertyName("providerIDs")]
+    public IReadOnlyDictionary<string, string>? ProviderIDs { get; set; }
 
     /// <summary>Gets or sets the Primary image cache tag. The client composes the URL.</summary>
     [JsonPropertyName("imageTag")]

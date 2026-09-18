@@ -137,6 +137,11 @@
                 </div>
 
                 <div class="inputContainer">
+                    <input id="MaxSnapshotBuildsPerUserPerHour" name="MaxSnapshotBuildsPerUserPerHour" type="number"
+                           is="emby-input" min="1" max="100" step="1" label="Snapshot builds per user per hour" />
+                </div>
+
+                <div class="inputContainer">
                     <input id="SnapshotReuseWindowMinutes" name="SnapshotReuseWindowMinutes" type="number"
                            is="emby-input" min="0" max="10080" step="10" label="Snapshot reuse window (minutes)" />
                     <div class="fieldDescription">
@@ -150,6 +155,79 @@
                         <input id="AudioPlaylistsOnly" name="AudioPlaylistsOnly" type="checkbox" is="emby-checkbox" />
                         <span>Synchronise audio playlists only</span>
                     </label>
+                </div>
+
+                <h3 class="checkboxListLabel">Lidarr music requests</h3>
+
+                <div class="fieldDescription">
+                    Aurelia connects through this plugin; the Lidarr API key is never sent to a client.
+                    New artists use the administrator-selected root folder and profiles below.
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="LidarrEnabled" name="LidarrEnabled" type="checkbox" is="emby-checkbox" />
+                        <span>Enable Lidarr integration</span>
+                    </label>
+                </div>
+
+                <div class="inputContainer">
+                    <input id="LidarrBaseUrl" name="LidarrBaseUrl" type="text"
+                           is="emby-input" label="Lidarr URL" />
+                    <div class="fieldDescription">For example: http://lidarr:8686</div>
+                </div>
+
+                <div class="inputContainer">
+                    <input id="LidarrApiKey" name="LidarrApiKey" type="password"
+                           is="emby-input" label="Lidarr API key" autocomplete="new-password" />
+                </div>
+
+                <div class="inputContainer">
+                    <button id="LidarrLoadOptions" is="emby-button" type="button" class="raised emby-button">
+                        <span>Test connection and load choices</span>
+                    </button>
+                    <div id="LidarrSetupStatus" class="fieldDescription" role="status" aria-live="polite">
+                        Connect to Lidarr to choose folders and profiles by name.
+                    </div>
+                </div>
+
+                <div class="inputContainer">
+                    <select id="LidarrRootFolderId" name="LidarrRootFolderId" is="emby-select" label="Music root folder">
+                        <option value="">Connect to Lidarr first</option>
+                    </select>
+                    <div class="fieldDescription">Where Lidarr should place newly requested artists.</div>
+                </div>
+
+                <div class="inputContainer">
+                    <select id="LidarrQualityProfileId" name="LidarrQualityProfileId" is="emby-select" label="Quality profile">
+                        <option value="">Connect to Lidarr first</option>
+                    </select>
+                </div>
+
+                <div class="inputContainer">
+                    <select id="LidarrMetadataProfileId" name="LidarrMetadataProfileId" is="emby-select" label="Metadata profile">
+                        <option value="">Connect to Lidarr first</option>
+                    </select>
+                </div>
+
+                <div class="inputContainer">
+                    <input id="LidarrAllowedUserIds" name="LidarrAllowedUserIds" type="text"
+                           is="emby-input" label="Allowed Jellyfin user IDs" />
+                    <div class="fieldDescription">
+                        Comma-separated IDs. Administrators are always allowed. Leave empty to allow only administrators.
+                    </div>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="LidarrAllowAllUsers" name="LidarrAllowAllUsers" type="checkbox" is="emby-checkbox" />
+                        <span>Allow every authenticated Jellyfin user</span>
+                    </label>
+                </div>
+
+                <div class="inputContainer">
+                    <input id="LidarrMaxRequestsPerUserPerDay" name="LidarrMaxRequestsPerUserPerDay" type="number"
+                           is="emby-input" min="1" max="1000" step="1" label="Requests per user per day" />
                 </div>
 
                 <div class="checkboxContainer checkboxContainer-withDescription">
@@ -205,18 +283,122 @@
                 'MaxRecordsPerSegment', 'MaxBytesPerSegment', 'SegmentTimeBudgetMs',
                 'SnapshotHydrationBatchSize', 'SnapshotBatchDelayMs', 'SnapshotReuseWindowMinutes',
                 'StreamWaitSeconds', 'MaxSnapshotBuildsPerUserPerHour', 'MaxConcurrentSnapshotBuilds',
-                'StoragePressureMegabytes'
+                'StoragePressureMegabytes', 'LidarrBaseUrl', 'LidarrApiKey', 'LidarrRootFolderId',
+                'LidarrQualityProfileId', 'LidarrMetadataProfileId', 'LidarrAllowedUserIds',
+                'LidarrMaxRequestsPerUserPerDay'
             ];
             var checkboxFields = [
                 'Enabled', 'EnableGzip', 'AudioPlaylistsOnly', 'VerboseDiagnostics',
-                'EnableGapRepair', 'FastHydration'
+                'EnableGapRepair', 'FastHydration', 'LidarrEnabled', 'LidarrAllowAllUsers'
             ];
+            var numericFields = [
+                'SnapshotRetentionHours', 'SessionIdleExpiryHours', 'SubscriptionExpiryDays',
+                'MaxRecordsPerSegment', 'MaxBytesPerSegment', 'SegmentTimeBudgetMs',
+                'SnapshotHydrationBatchSize', 'SnapshotBatchDelayMs', 'SnapshotReuseWindowMinutes',
+                'StreamWaitSeconds', 'MaxSnapshotBuildsPerUserPerHour', 'MaxConcurrentSnapshotBuilds',
+                'StoragePressureMegabytes', 'LidarrRootFolderId', 'LidarrQualityProfileId',
+                'LidarrMetadataProfileId', 'LidarrMaxRequestsPerUserPerDay'
+            ];
+            var lidarrSelectFields = [
+                'LidarrRootFolderId', 'LidarrQualityProfileId', 'LidarrMetadataProfileId'
+            ];
+
+            function replaceOptions(element, choices, selectedValue, emptyLabel) {
+                while (element.firstChild) {
+                    element.removeChild(element.firstChild);
+                }
+
+                if (!choices.length) {
+                    var empty = document.createElement('option');
+                    empty.value = '';
+                    empty.textContent = emptyLabel;
+                    element.appendChild(empty);
+                    return;
+                }
+
+                choices.forEach(function (choice) {
+                    var option = document.createElement('option');
+                    option.value = String(choice.id);
+                    option.textContent = choice.label;
+                    element.appendChild(option);
+                });
+
+                var wanted = String(selectedValue || '');
+                var found = choices.some(function (choice) { return String(choice.id) === wanted; });
+                if (found) {
+                    element.value = wanted;
+                } else if (choices.length === 1) {
+                    element.value = String(choices[0].id);
+                }
+            }
+
+            function showStoredSelection(name, value) {
+                var element = document.querySelector('#' + name);
+                var choice = parseInt(value, 10);
+                replaceOptions(
+                    element,
+                    isNaN(choice) || choice < 1 ? [] : [{ id: choice, label: 'Saved choice (ID ' + choice + ')' }],
+                    choice,
+                    'Connect to Lidarr first');
+            }
+
+            function loadLidarrOptions() {
+                var button = document.querySelector('#LidarrLoadOptions');
+                var status = document.querySelector('#LidarrSetupStatus');
+                var baseUrl = document.querySelector('#LidarrBaseUrl').value.trim();
+                var apiKey = document.querySelector('#LidarrApiKey').value.trim();
+
+                if (!baseUrl || !apiKey) {
+                    Dashboard.alert({ message: 'Enter the Lidarr URL and API key first.' });
+                    return;
+                }
+
+                button.disabled = true;
+                button.querySelector('span').textContent = 'Connecting…';
+                status.textContent = 'Testing the Lidarr connection…';
+
+                ApiClient.ajax({
+                    type: 'POST',
+                    url: ApiClient.getUrl('AureliaSync/v1/lidarr/admin/setup-options'),
+                    data: JSON.stringify({ baseUrl: baseUrl, apiKey: apiKey }),
+                    contentType: 'application/json'
+                }).then(function (response) {
+                    if (response && typeof response.json === 'function') {
+                        return response.json();
+                    }
+
+                    return typeof response === 'string' ? JSON.parse(response) : response;
+                }).then(function (options) {
+                    var root = document.querySelector('#LidarrRootFolderId');
+                    var quality = document.querySelector('#LidarrQualityProfileId');
+                    var metadata = document.querySelector('#LidarrMetadataProfileId');
+                    replaceOptions(root, options.rootFolders || [], root.value, 'No root folders found');
+                    replaceOptions(quality, options.qualityProfiles || [], quality.value, 'No quality profiles found');
+                    replaceOptions(metadata, options.metadataProfiles || [], metadata.value, 'No metadata profiles found');
+                    status.textContent = 'Connected to Lidarr' + (options.version ? ' ' + options.version : '')
+                        + '. Choose the defaults below, then save.';
+                }, function (error) {
+                    status.textContent = 'Could not connect. Check the URL and API key.';
+                    Dashboard.alert({ message: 'Could not connect to Lidarr. Check the URL, API key, and network access.' });
+                    console.error('AureliaSync: loading Lidarr setup choices failed', error);
+                }).then(function () {
+                    button.disabled = false;
+                    button.querySelector('span').textContent = 'Test connection and load choices';
+                }, function () {
+                    button.disabled = false;
+                    button.querySelector('span').textContent = 'Test connection and load choices';
+                });
+            }
 
             function load() {
                 Dashboard.showLoadingMsg();
                 return ApiClient.getPluginConfiguration(pluginId).then(function (config) {
                     textFields.forEach(function (name) {
-                        document.querySelector('#' + name).value = config[name];
+                        if (lidarrSelectFields.indexOf(name) !== -1) {
+                            showStoredSelection(name, config[name]);
+                        } else {
+                            document.querySelector('#' + name).value = config[name];
+                        }
                     });
                     checkboxFields.forEach(function (name) {
                         document.querySelector('#' + name).checked = config[name];
@@ -237,13 +419,15 @@
             // dashboard versions, which would leave every field blank with no error anywhere.
             load();
 
+            document.querySelector('#LidarrLoadOptions').addEventListener('click', loadLidarrOptions);
+
             document.querySelector('#AureliaSyncConfigForm').addEventListener('submit', function (e) {
                 e.preventDefault();
                 Dashboard.showLoadingMsg();
                 ApiClient.getPluginConfiguration(pluginId).then(function (config) {
                     textFields.forEach(function (name) {
                         var el = document.querySelector('#' + name);
-                        if (el.type !== 'number') {
+                        if (numericFields.indexOf(name) === -1) {
                             config[name] = el.value;
                             return;
                         }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Jellyfin.Plugin.AureliaSync.Api.Models;
 using Jellyfin.Plugin.AureliaSync.Wire;
 using Jellyfin.Plugin.AureliaSync.Wire.Payloads;
 using Xunit;
@@ -126,6 +127,43 @@ public class WireSchemaTests
     }
 
     [Fact]
+    public void ProviderIdentifiersUseTheSchemaThreeKeyExactly()
+    {
+        var json = Serialize(new AlbumPayload
+        {
+            Id = "a1",
+            Name = "Record",
+            ProviderIDs = new Dictionary<string, string>
+            {
+                ["MusicBrainzReleaseGroup"] = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+            }
+        });
+
+        Assert.Equal(
+            "{\"id\":\"a1\",\"name\":\"Record\",\"providerIDs\":{"
+            + "\"MusicBrainzReleaseGroup\":\"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\"}}",
+            json);
+    }
+
+    [Fact]
+    public void LidarrClientContractUsesCamelCaseKeys()
+    {
+        var json = Serialize(new LidarrStatusResponse
+        {
+            Enabled = true,
+            Configured = true,
+            Healthy = true,
+            CanRequest = false,
+            Version = "2.14"
+        });
+
+        Assert.Equal(
+            "{\"enabled\":true,\"configured\":true,\"healthy\":true,"
+            + "\"canRequest\":false,\"version\":\"2.14\"}",
+            json);
+    }
+
+    [Fact]
     public void NonAsciiNamesAreEmittedAsUtf8RatherThanEscaped()
     {
         // A library full of accented names would otherwise pay nearly double the bytes per name.
@@ -213,7 +251,7 @@ public class WireSchemaTests
             ServerTime = new DateTimeOffset(2026, 8, 13, 15, 48, 55, 123, TimeSpan.Zero)
         });
         Assert.Contains("\"kind\":\"segment.begin\"", begin, StringComparison.Ordinal);
-        Assert.Contains("\"wireSchemaVersion\":2", begin, StringComparison.Ordinal);
+        Assert.Contains("\"wireSchemaVersion\":3", begin, StringComparison.Ordinal);
         Assert.Contains("\"mode\":\"snapshot\"", begin, StringComparison.Ordinal);
 
         var end = Serialize(new SegmentEnd

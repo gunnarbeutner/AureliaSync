@@ -18,7 +18,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          # Both lanes: 9 ships, 10 exists to prove the source still builds against Jellyfin 12.
+          # Both supported lanes are built and tested: Jellyfin 10.11 and 12.1.
           dotnet-version: |
             9.0.x
             10.0.x
@@ -40,8 +40,7 @@ jobs:
       - name: Guard against shipping framework assemblies
         run: |
           set -euo pipefail
-          # Checked for both lanes: the 12 lane is not published, but a leak there would be a real
-          # bug waiting for whenever it is.
+          # Check both lanes; runtime dependencies belong to the server.
           for TFM in net9.0 net10.0; do
             OUT="src/Jellyfin.Plugin.AureliaSync/bin/Release/$TFM"
             test -f "$OUT/Jellyfin.Plugin.AureliaSync.dll" \
