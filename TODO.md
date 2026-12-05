@@ -6,9 +6,8 @@ Known-open work. Ordered by consequence within each group, not by effort. Items 
 Phase 4 (diagnostics, the Jellyfin 12 lane, the reconciliation fast path, hardening) is complete and
 running as **v1.1.0**.
 
-The largest open item is no longer a defect but an absence: **the server and the client have still
-never completed a run against each other.** The six-step end-to-end script is written up in
-`COMM.md` and needs someone who can drive the app.
+The server and the Aurelia client sync against each other end to end in production (confirmed
+2026-12-05). What remains unverified are the narrower paths listed below.
 
 ---
 
@@ -262,10 +261,9 @@ only by the client agent's own account — none of it has been observed from thi
 
 Still to hand over:
 
-1. **Log the new `reason` field** on a session response (`newClient`, `checkpointExpired`,
-   `journalGap`, `schemaChanged`, `snapshotIncomplete`, `clientRequested`). It turns "it resynced
-   again" into something diagnosable from a client log alone.
-2. **Run the six steps in `COMM.md`.** That is the outstanding item, not a nicety.
+- **Log the new `reason` field** on a session response (`newClient`, `checkpointExpired`,
+  `journalGap`, `schemaChanged`, `snapshotIncomplete`, `clientRequested`). It turns "it resynced
+  again" into something diagnosable from a client log alone.
 
 ### Observation, not a defect
 
